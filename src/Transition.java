@@ -1,3 +1,19 @@
 public class Transition {
-    //initial commit
+    private String symbol;         // input karakteri (örn 0, 1) // the input symbol (e.g., 0, 1)
+    private String currentState;   // geçerli durum (örn Q0) // current state (e.g., Q0)
+    private String nextState;      // geçilecek durum (örn Q1) // next state (e.g., Q1)
+    // Constructor - defines a transition using input, current state, next state
+    public Transition(String symbol, String currentState, String nextState) {
+        // NOTE: Null check is done here. I will later add full validation logic.
+        if (symbol == null || currentState == null || nextState == null) {
+            throw new IllegalArgumentException("Transition fields cannot be null.");
+        }
+        // Converting all to uppercase to make it case-insensitive
+        this.symbol = symbol.toUpperCase();
+        this.currentState = currentState.toUpperCase();
+        this.nextState = nextState.toUpperCase();
+
+        // Later I will add a method like isValid() to check if values are alphanumeric
+    }
 }
+

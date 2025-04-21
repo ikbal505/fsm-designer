@@ -15,5 +15,29 @@ public class Transition {
 
         // Later I will add a method like isValid() to check if values are alphanumeric
     }
+public String getSymbol() {
+    return symbol;
 }
+
+public String getCurrentState() {
+    return currentState;
+}
+
+public String getNextState() {
+    return nextState;}
+
+public boolean isValid() {
+    return isAlphaNumeric(symbol) && isAlphaNumeric(currentState) && isAlphaNumeric(nextState);
+}
+private boolean isAlphaNumeric(String str) {
+    return str != null && str.matches("[a-zA-Z0-9]+");
+}
+public boolean matches(String inputSymbol, String current) {
+    return this.symbol.equalsIgnoreCase(inputSymbol) &&
+            this.currentState.equalsIgnoreCase(current);
+}
+@Override
+public String toString() {
+    return symbol + " " + currentState + " -> " + nextState;}}
+
 

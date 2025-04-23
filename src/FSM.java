@@ -19,4 +19,39 @@ public class FSM implements Serializable {
     }
     //The Backbone class of this project
     //Will contain symbols,states,transitions and final states
+
+    // adding 4 methods
+    public void addSymbol(String symbol) {
+        if (symbol != null && symbol.matches("[a-zA-Z0-9]+")) {
+            if (!symbols.add(symbol.toUpperCase())) {
+                System.out.println("Warning Symbol '" + symbol + "' already exists.");
+            }
+        } else {
+            System.out.println("Error:Invalid symbol'" + symbol + "'. Must be alphanumeric.");
+        }
+    }
+    public void addState(String state) {
+        if (state != null && state.matches("[a-zA-Z0-9]+")) {
+            if (!states.add(state.toUpperCase())) {
+                System.out.println("Warning: State '" + state + "' already exists.");
+            }
+        } else {
+            System.out.println("Error: Invalid state '" + state + "'. Must be alphanumeric.");
+        }
+    }public void setInitialState(String state) {
+        if (state != null && state.matches("[a-zA-Z0-9]+")) {
+            initialState = state.toUpperCase();
+            addState(initialState);;
+        } else {
+            System.out.println("Error: Invalid initial state.");
+        }
+    }
+    public void addTransition(Transition t) {
+        if (symbols.contains(t.getSymbol()) && states.contains(t.getCurrentState()) && states.contains(t.getNextState())) {
+            transitions.add(t);
+        } else {
+            System.out.println("Error: Invalid transition. Symbol or state(s) not defined.");
+        }
+    }
+
 }

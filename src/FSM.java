@@ -20,6 +20,6 @@ public class FSM implements Serializable {
     //The Backbone class of this project
     //Will contain symbols,states,transitions and final states
 
-    // adding 4 methods
+
 
 }

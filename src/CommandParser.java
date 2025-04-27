@@ -20,5 +20,6 @@ public class CommandParser {
         if (commandLine.isEmpty()) {
             return "";
         }
+        return commandLine;
     }
 }

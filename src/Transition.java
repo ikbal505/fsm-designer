@@ -27,10 +27,13 @@ public String getNextState() {
     return nextState;}
 
 public boolean isValid() {
-    return isAlphaNumeric(symbol) && isAlphaNumeric(currentState) && isAlphaNumeric(nextState);
+    return isValidSymbol(symbol) && isAlphaNumeric(currentState) && isAlphaNumeric(nextState);
 }
 private boolean isAlphaNumeric(String str) {
     return str != null && str.matches("[a-zA-Z0-9]+");
+}
+private boolean isValidSymbol(String str){ //isAlphaNumeric was not checking if a symbol is longer than 1 letter, so I added this method
+        return str != null && str.length() == 1 && str.matches("[a-zA-Z0-9]");
 }
 public boolean matches(String inputSymbol, String current) {
     return this.symbol.equalsIgnoreCase(inputSymbol) &&

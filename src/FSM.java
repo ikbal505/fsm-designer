@@ -47,7 +47,7 @@ public class FSM implements Serializable {
         return initialState;
     }
     public void setInitialState(String initialState) {
-        this.initialState = initialState;
+        this.initialState = initialState.toUpperCase();
     }
     public Set<String> getFinalStates() {
         return finalStates;
@@ -63,7 +63,9 @@ public class FSM implements Serializable {
     }
     //adding a new symbol
     public void addSymbol(String symbol) {
-        if(!symbol.matches("[a-zA-Z0-9]")) throw new IllegalArgumentException();  //FSMDesigner class should catch the exception*
+        if (symbol == null || symbol.length() != 1 || !symbol.matches("[a-zA-Z0-9]")) { //checking if the symbol is in correct format
+            throw new IllegalArgumentException("Symbol must be a single alphanumeric character.");
+        }
         symbols.add(symbol.toUpperCase());
     }
     //adding a new final state
@@ -83,7 +85,15 @@ public class FSM implements Serializable {
     }
 
     public String getNextState(String symbol,String currentState){
-        return null; // I will update the method it will return null for now.
+        String lowercaseSymbol = symbol.toLowerCase();
+        String uppercaseCurrentState = currentState.toUpperCase();
+        // iterate over transitions to find a matching transition
+        for (Transition transition : transitions) {
+            if (transition.getSymbol().equals(lowercaseSymbol) && transition.getCurrentState().equals(uppercaseCurrentState)) {
+                return transition.getNextState();  // return the next state if transition found
+            }
+        }
+        return null; //returns null if no transition found
     }
 
     //clear the FSM
@@ -110,12 +120,16 @@ public class FSM implements Serializable {
         for (Transition transition:transitions){
             transitionsf+=" {"+transition.toString()+"} ";
         }
+        String finalstatesf="";
+        for (String finalstate:finalStates){
+            finalstatesf +=finalstate+" ";
+        }
         return "FSM{\n" +
-                "symbols=[" + symbols + "]\n"+
-                "states=[" + states + "]\n"+
-                "transitions=[" + transitions + "]\n"+
+                "symbols=[" + symbolsf + "]\n"+
+                "states=[" + statesf + "]\n"+
+                "transitions=[" + transitionsf + "]\n"+
                 "initialState=" + initialState + "\n"+
-                "finalStates=" + finalStates + "\n"+
+                "finalStates=" + finalstatesf + "\n"+
                 "}";
     }
 }

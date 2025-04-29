@@ -5,11 +5,17 @@ import java.util.List;
 import java.util.Set;
 
 public class FSM implements Serializable {
+    //The Backbone class of this project
+    //Will contain symbols,states,transitions and final states
+
+    //fields
     private Set<String> symbols;
     private Set<String> states;
     private List<Transition> transitions;
     private String initialState;
     private Set<String> finalStates;
+
+    //constructor
     public FSM() {
         symbols = new HashSet<>();
         states=new HashSet<>();
@@ -17,9 +23,113 @@ public class FSM implements Serializable {
         initialState=null;
         finalStates=new HashSet<>();
     }
-    //The Backbone class of this project
-    //Will contain symbols,states,transitions and final states
 
+    //getters and setters
+    public Set<String> getSymbols() {
+        return symbols;
+    }
+    public void setSymbols(Set<String> symbols) {
+        this.symbols = symbols;
+    }
+    public Set<String> getStates() {
+        return states;
+    }
+    public void setStates(Set<String> states) {
+        this.states = states;
+    }
+    public List<Transition> getTransitions() {
+        return transitions;
+    }
+    public void setTransitions(List<Transition> transitions) {
+        this.transitions = transitions;
+    }
+    public String getInitialState() {
+        return initialState;
+    }
+    public void setInitialState(String initialState) {
+        this.initialState = initialState.toUpperCase();
+    }
+    public Set<String> getFinalStates() {
+        return finalStates;
+    }
+    public void setFinalStates(Set<String> finalStates) {
+        this.finalStates = finalStates;
+    }
+    //methods
 
+    //adds a new transition to Transitions list
+    public void addTransition(Transition transition) {
+        this.transitions.add(transition);
+    }
+    //adding a new symbol
+    public void addSymbol(String symbol) {
+        if (symbol == null || symbol.length() != 1 || !symbol.matches("[a-zA-Z0-9]")) { //checking if the symbol is in correct format
+            throw new IllegalArgumentException("Symbol must be a single alphanumeric character.");
+        }
+        symbols.add(symbol.toUpperCase());
+    }
+    //adding a new final state
+    public void addFinalState(String state) {
+        finalStates.add(state.toUpperCase());
+    }
 
+    //check if set contains a state,symbol or final state
+    public boolean containsState(String state) {
+        return states.contains(state.toUpperCase());
+    }
+    public boolean containsSymbol(String symbol) {
+        return symbols.contains(symbol.toUpperCase());
+    }
+    public boolean isFinalState(String state) {
+        return finalStates.contains(state.toUpperCase());
+    }
+
+    public String getNextState(String symbol,String currentState){
+        String lowercaseSymbol = symbol.toLowerCase();
+        String uppercaseCurrentState = currentState.toUpperCase();
+        // iterate over transitions to find a matching transition
+        for (Transition transition : transitions) {
+            if (transition.getSymbol().equals(lowercaseSymbol) && transition.getCurrentState().equals(uppercaseCurrentState)) {
+                return transition.getNextState();  // return the next state if transition found
+            }
+        }
+        return null; //returns null if no transition found
+    }
+
+    //clear the FSM
+    public void clear() {
+        symbols.clear();
+        states.clear();
+        finalStates.clear();
+        transitions.clear();
+        initialState = null;
+    }
+
+    @Override
+    public String toString() { //String method to print FSM details
+        //not an efficient way to concatenate Strings, but we are not working on too much data so I didn't use String builder for code readability
+        String symbolsf="";
+        for (String symbol:symbols){
+            symbolsf+=symbol+" ";
+        }
+        String statesf="";
+        for (String states:states){
+            statesf+=states+" ";
+        }
+        String transitionsf="";
+        for (Transition transition:transitions){
+            transitionsf+=" {"+transition.toString()+"} ";
+        }
+        String finalstatesf="";
+        for (String finalstate:finalStates){
+            finalstatesf +=finalstate+" ";
+        }
+        return "FSM{\n" +
+                "symbols=[" + symbolsf + "]\n"+
+                "states=[" + statesf + "]\n"+
+                "transitions=[" + transitionsf + "]\n"+
+                "initialState=" + initialState + "\n"+
+                "finalStates=" + finalstatesf + "\n"+
+                "}";
+    }
 }

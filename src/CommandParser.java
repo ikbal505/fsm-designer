@@ -20,5 +20,14 @@ public class CommandParser {
         if (commandLine.isEmpty()) {
             return "";
         }
+
+        List<String> tokens = tokenize(commandLine);
+        if (tokens.isEmpty()) {
+            return "Error: Empty command";
+        }
+
+        String command = tokens.get(0).toUpperCase();
+        String[] args = tokens.size() > 1 ? tokens.subList(1, tokens.size()).toArray(new String[0]) : new String[0];
+
     }
 }

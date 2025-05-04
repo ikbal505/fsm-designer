@@ -104,7 +104,42 @@ public class FSM implements Serializable {
         transitions.clear();
         initialState = null;
     }
+    public void copyFrom(FSM other) {
+        this.symbols = new HashSet<>(other.symbols);
+        this.states = new HashSet<>(other.states);
+        this.transitions = new ArrayList<>(other.transitions);
+        this.initialState = other.initialState;
+        this.finalStates = new HashSet<>(other.finalStates);
+    }
+    public String execute(String input) {
+        if (initialState == null) {
+            throw new IllegalStateException("Initial state is not set.");
+        }
 
+        String currentState = initialState;
+        for (char ch : input.toCharArray()) {
+            String symbol = String.valueOf(ch).toUpperCase();
+            if (!symbols.contains(symbol)) {
+                return "Rejected: Symbol '" + symbol + "' not in alphabet.";
+            }
+
+            String nextState = getNextState(symbol, currentState);
+            if (nextState == null) {
+                return "Rejected: No transition from state '" + currentState + "' on symbol '" + symbol + "'";
+            }
+            currentState = nextState;
+        }
+
+        return isFinalState(currentState)
+                ? "Accepted: Reached final state '" + currentState + "'"
+                : "Rejected: Ended on non-final state '" + currentState + "'";
+    }
+    public void addState(String state) {
+        if (state == null || state.trim().isEmpty()) {
+            throw new IllegalArgumentException("State cannot be null or empty.");
+        }
+        states.add(state.toUpperCase());
+    }
     @Override
     public String toString() { //String method to print FSM details
         //not an efficient way to concatenate Strings, but we are not working on too much data so I didn't use String builder for code readability

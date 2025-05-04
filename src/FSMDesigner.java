@@ -1,53 +1,201 @@
+import java.io.*;
 import java.time.LocalDateTime;
-import java.util.Scanner;
 public class FSMDesigner {
-        public static void main(String[] args) {
-            System.out.println("FSM DESIGNER 1.0 " + LocalDateTime.now());
-            Scanner sc = new Scanner(System.in);
+
+    private static FSM fsm = new FSM(); // FSM instance
+
+    public static void main(String[] args) {
+        if (args.length == 0) {
+            String versionNo = "v1.0"; 
+            String currentDate = LocalDateTime.now().toString();
+            System.out.println("FSM DESIGNER " + versionNo + " " + currentDate);
             System.out.print("? ");
-            while (sc.hasNextLine()) {
-                String line = sc.nextLine().trim();
-                if (line.startsWith(";") || line.isEmpty()) {
-                    System.out.print("? ");
-                    continue;
+        } else {
+            handleFileCommands(args[0]);
+        }
+    }
+
+    public static void processCommand(String command) {
+        
+        if (command.contains(";")) {
+            command = command.split(";")[0].trim();
+        }
+        if (!command.isEmpty()) {
+            executeCommand(command);
+        }
+    }
+
+    public static void executeCommand(String command) {
+        if (command.equalsIgnoreCase("EXIT;")) {
+            System.out.println("TERMINATED BY USER");
+            System.exit(0);
+        } else if (command.startsWith("LOGGING ")) {
+            handleLogCommand(command);
+        } else if (command.startsWith("SYMBOLS ")) {
+            handleSymbolsCommand(command);
+        } else if (command.startsWith("STATES ")) {
+            handleStatesCommand(command);
+        } else if (command.startsWith("INITIAL_STATE ")) {
+            handleInitialStateCommand(command);
+        } else if (command.startsWith("FINAL_STATES ")) {
+            handleFinalStatesCommand(command);
+        } else if (command.startsWith("TRANSITIONS ")) {
+            handleTransitionsCommand(command);
+        } else if (command.startsWith("PRINT_FSM")) {
+            printFSM();
+        } else if (command.startsWith("COMPILE_FSM ")) {
+            compileFSM(command.split(" ")[1]);
+        } else if (command.startsWith("LOAD_FSM ")) {
+            loadFSM(command.split(" ")[1]);
+        } else if (command.startsWith("CLEAR_FSM")) {
+            clearFSM();
+        } else if (command.startsWith("EXECUTE_FSM ")) {
+            executeFSM(command.split(" ")[1]);
+        }
+    }
+
+    private static BufferedWriter logWriter = null;
+
+    public static void handleLogCommand(String command) {
+        String[] parts = command.split(" ");
+        if (parts.length == 2) {
+            String filename = parts[1].trim();
+            try {
+                if (logWriter != null) {
+                    logWriter.close();
+                    System.out.println("STOPPED LOGGING");
                 }
-                String cmd = null;
-                if (!line.endsWith(";")) {
-                    System.out.println("Command must end with ';'");
-                } else {
-                    cmd = line.substring(0, line.length() - 1).trim();
-                    if ("EXIT".equalsIgnoreCase(cmd)) {
-                        System.out.println("TERMINATED BY USER");
-                        break;
-                    }
-                    String parsedLine = "";
-                    System.out.println("Command received: " + parsedLine);
+                logWriter = new BufferedWriter(new FileWriter(filename));
+                System.out.println("Logging to " + filename);
+            } catch (IOException e) {
+                System.out.println("Error opening log file: " + e.getMessage());
+            }
+        } else {
+            if (logWriter == null) {
+                System.out.println("LOGGING was not enabled");
+            } else {
+                System.out.println("STOPPED LOGGING");
+                try {
+                    logWriter.close();
+                } catch (IOException e) {
+                    System.out.println("Error stopping log file: " + e.getMessage());
+                }
+                logWriter = null;
+            }
+        }
+    }
 
-                    // Using parsedLine
-                    String[] tokens = parsedLine.split("\\s+");
-                    if (tokens.length > 0) {
-                        String command = tokens[0].toUpperCase();
+    public static void handleSymbolsCommand(String command) {
+        String[] symbolsList = command.split(" ");
+        for (String symbol : symbolsList) {
+            if (!symbol.matches("[a-zA-Z0-9]+")) {
+                System.out.println("Invalid symbol: " + symbol);
+                continue;
+            }
+            if (fsm.getSymbols().contains(symbol)) {
+                System.out.println("Warning: Symbol " + symbol + " already exists.");
+            } else {
+                fsm.addSymbol(symbol);
+                System.out.println("Symbol " + symbol + " added.");
+            }
+        }
+    }
 
-                        if (command.equals("SYMBOLS")) {
-                            System.out.println("Preparing to add symbols...");
-                        } else if (command.equals("STATES")) {
-                            System.out.println("Preparing to add states...");
-                        } else if (command.equals("INITIAL-STATE")) {
-                            System.out.println("Preparing to set initial state...");
-                        } else if (command.equals("FINAL-STATES")) {
-                            System.out.println("Preparing to add final states...");
-                        } else if (command.equals("TRANSITIONS")) {
-                            System.out.println("Preparing to add transitions...");
-                        } else {
-                            System.out.println("Unknown command .");
-                        }
-                    }
-                } // The operations to be performed when commands are processed will be added.
-                System.out.println("Command received: " + cmd);
-                System.out.print("? ");
+    public static void handleStatesCommand(String command) {
+        String[] statesList = command.split(" ");
+        for (String state : statesList) {
+            if (!state.matches("[a-zA-Z0-9]+")) {
+                System.out.println("Invalid state: " + state);
+                continue;
+            }
+            if (fsm.getStates().contains(state)) {
+                System.out.println("Warning: State " + state + " already exists.");
+            } else {
+                fsm.addState(state);
+                System.out.println("State " + state + " added.");
+            }
+        }
+    }
+
+    public static void handleInitialStateCommand(String command) {
+        String state = command.split(" ")[1].trim();
+        if (!fsm.getStates().contains(state)) {
+            System.out.println("Warning: State " + state + " is not declared.");
+            return;
+        }
+        fsm.setInitialState(state);
+        System.out.println("Initial state set to: " + state);
+    }
+
+    public static void handleFinalStatesCommand(String command) {
+        String[] finalStatesList = command.split(" ");
+        for (String state : finalStatesList) {
+            if (!fsm.getStates().contains(state)) {
+                System.out.println("Warning: State " + state + " is not declared.");
+                continue;
+            }
+            fsm.addFinalState(state);
+            System.out.println("Final state " + state + " added.");
+        }
+    }
+
+    public static void handleTransitionsCommand(String command) {
+        String[] transitionParts = command.split(",");
+        for (String part : transitionParts) {
+            String[] transition = part.split(" ");
+            if (transition.length != 3) {
+                System.out.println("Invalid transition format.");
+                continue;
+            }
+            String symbol = transition[0];
+            String currentState = transition[1];
+            String nextState = transition[2];
+
+            if (!fsm.getSymbols().contains(symbol)) {
+                System.out.println("Invalid symbol: " + symbol);
+                continue;
+            }
+            if (!fsm.getStates().contains(currentState) || !fsm.getStates().contains(nextState)) {
+                System.out.println("Invalid state(s): " + currentState + " or " + nextState);
+                continue;
             }
 
-            sc.close();
+            fsm.addTransition(new Transition(currentState, symbol, nextState));
+            System.out.println("Transition added: " + currentState + " -> " + nextState + " on " + symbol);
         }
-}
+    }
 
+    public static void printFSM() {
+        System.out.println("FSM:");
+        fsm.printFSM();
+    }
+
+    public static void compileFSM(String filename) {
+        fsm.compileFSM(filename);
+    }
+
+    public static void clearFSM() {
+        fsm.clearFSM();
+    }
+
+    public static void loadFSM(String filename) {
+        fsm.loadFSM(filename);
+    }
+
+    public static void executeFSM(String input) {
+        fsm.executeFSM(input);
+    }
+
+    public static void handleFileCommands(String filename) {
+        try {
+            BufferedReader reader = new BufferedReader(new FileReader(filename));
+            String line;
+            while ((line = reader.readLine()) != null) {
+                processCommand(line);
+            }
+            reader.close();
+        } catch (IOException e) {
+            System.out.println("Error reading file: " + e.getMessage());
+        }
+    }
+}

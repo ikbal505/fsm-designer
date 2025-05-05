@@ -1,8 +1,11 @@
 import java.io.*;
 import java.time.LocalDateTime;
+import java.util.List;
+
 public class FSMDesigner {
 
-    private static FSM fsm = new FSM(); // FSM instance
+    private static FSM fsm = new FSM();
+
 
     public static void main(String[] args) {
         if (args.length == 0) {
@@ -16,7 +19,7 @@ public class FSMDesigner {
     }
 
     public static void processCommand(String command) {
-        
+
         if (command.contains(";")) {
             command = command.split(";")[0].trim();
         }
@@ -35,21 +38,21 @@ public class FSMDesigner {
             handleSymbolsCommand(command);
         } else if (command.startsWith("STATES ")) {
             handleStatesCommand(command);
-        } else if (command.startsWith("INITIAL_STATE ")) {
+        } else if (command.startsWith("INITIAL-STATE ")) {
             handleInitialStateCommand(command);
-        } else if (command.startsWith("FINAL_STATES ")) {
+        } else if (command.startsWith("FINAL-STATES ")) {
             handleFinalStatesCommand(command);
         } else if (command.startsWith("TRANSITIONS ")) {
             handleTransitionsCommand(command);
-        } else if (command.startsWith("PRINT_FSM")) {
+        } else if (command.startsWith("PRINT-FSM")) {
             printFSM();
-        } else if (command.startsWith("COMPILE_FSM ")) {
+        } else if (command.startsWith("COMPILE-FSM ")) {
             compileFSM(command.split(" ")[1]);
-        } else if (command.startsWith("LOAD_FSM ")) {
+        } else if (command.startsWith("LOAD-FSM ")) {
             loadFSM(command.split(" ")[1]);
-        } else if (command.startsWith("CLEAR_FSM")) {
+        } else if (command.startsWith("CLEAR-FSM")) {
             clearFSM();
-        } else if (command.startsWith("EXECUTE_FSM ")) {
+        } else if (command.startsWith("EXECUTE-FSM ")) {
             executeFSM(command.split(" ")[1]);
         }
     }
@@ -167,7 +170,7 @@ public class FSMDesigner {
 
     public static void printFSM() {
         System.out.println("FSM:");
-        fsm.printFSM();
+        System.out.println(fsm.toString());
     }
 
     public static void compileFSM(String filename) {
@@ -175,17 +178,21 @@ public class FSMDesigner {
     }
 
     public static void clearFSM() {
-        fsm.clearFSM();
+        fsm.clear();
+        System.out.println("FSM cleared.");
     }
 
     public static void loadFSM(String filename) {
-        fsm.loadFSM(filename);
+        fsm = FSM.loadFSM(filename);
     }
-
     public static void executeFSM(String input) {
-        fsm.executeFSM(input);
-    }
+        StateSequenceRunner runner = new StateSequenceRunner(fsm);
+        List<String> sequence = runner.stateSequenceRun(input);
 
+        System.out.println("State Sequence: " + sequence);
+        System.out.println("Final State: " + runner.getFinalState());
+        System.out.println("Accepted: " + (runner.isAccepted() ? "YES" : "NO"));
+    }
     public static void handleFileCommands(String filename) {
         try {
             BufferedReader reader = new BufferedReader(new FileReader(filename));

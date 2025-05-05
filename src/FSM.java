@@ -172,15 +172,4 @@ public class FSM implements Serializable {
     public static FSM loadFSM(String fileName) {
         return FSMSerializer.loadFSM(fileName);
     }
-    public void clearFSM() {
-        clear();
-        System.out.println("FSM cleared.");
-    }
-    public void printFSM() {
-        System.out.println(this.toString());
-    }
-    public void executeFSM(String input) {
-        String result = execute(input);
-        System.out.println(result);
-    }
 }

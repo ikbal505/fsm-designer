@@ -12,6 +12,7 @@ public class FSMDesigner {
             String versionNo = "v1.0"; 
             String currentDate = LocalDateTime.now().toString();
             System.out.println("FSM DESIGNER " + versionNo + " " + currentDate);
+
             System.out.print("? ");
         } else {
             handleFileCommands(args[0]);
@@ -204,5 +205,20 @@ public class FSMDesigner {
         } catch (IOException e) {
             System.out.println("Error reading file: " + e.getMessage());
         }
+    } public static void showHelp() {
+        System.out.println("Available Commands:");
+        System.out.println("  SYMBOLS a b c            → Define symbols");
+        System.out.println("  STATES Q0 Q1 Q2          → Define states");
+        System.out.println("  INITIAL-STATE Q0         → Set initial state");
+        System.out.println("  FINAL-STATES Q1 Q2       → Set final (accepting) states");
+        System.out.println("  TRANSITIONS a Q0 Q1      → Add transitions (symbol fromState toState)");
+        System.out.println("  PRINT-FSM                → Print the current FSM");
+        System.out.println("  EXECUTE-FSM abbc         → Run an input on the FSM");
+        System.out.println("  COMPILE-FSM filename.fs  → Save FSM to a file");
+        System.out.println("  LOAD-FSM filename.fs     → Load FSM from file");
+        System.out.println("  CLEAR-FSM                → Clear current FSM data");
+        System.out.println("  LOGGING filename.txt     → Start or stop logging to file");
+        System.out.println("  EXIT                     → Exit the program");
+        System.out.println("  HELP                     → Show this help message");
     }
 }

@@ -122,14 +122,21 @@ public class FSMDesigner {
     }
 
     public static void handleInitialStateCommand(String command) {
-        String state = command.split(" ")[1].trim();
-        if (!fsm.getStates().contains(state)) {
-            System.out.println("Warning: State " + state + " is not declared.");
+        String[] parts = command.trim().split("\\s+");
+        if (parts.length < 2) {
+            System.out.println("Error: No initial state provided.");
             return;
         }
-        fsm.setInitialState(state);
-        System.out.println("Initial state set to: " + state);
+
+        String state = parts[1].trim();
+        if (!fsm.getStates().contains(state)) {
+            System.out.println("Warning: '" + state + "' is not in the list of declared states.");
+        } else {
+            fsm.setInitialState(state);
+            System.out.println("Initial state has been set to: " + state);
+        }
     }
+
 
     public static void handleFinalStatesCommand(String command) {
         String[] finalStatesList = command.split(" ");
@@ -144,30 +151,41 @@ public class FSMDesigner {
     }
 
     public static void handleTransitionsCommand(String command) {
-        String[] transitionParts = command.split(",");
-        for (String part : transitionParts) {
-            String[] transition = part.split(" ");
-            if (transition.length != 3) {
-                System.out.println("Invalid transition format.");
+        String cleanedCommand = command.replace("TRANSITIONS", "").trim();
+        if (cleanedCommand.isEmpty()) {
+            System.out.println("No transitions provided.");
+            return;
+        }
+
+        String[] transitionParts = cleanedCommand.split(",");
+        for (String rawTransition : transitionParts) {
+            String[] components = rawTransition.trim().split("\\s+");
+
+            if (components.length != 3) {
+                System.out.println("Invalid format. Expected: SYMBOL CURRENT_STATE NEXT_STATE");
                 continue;
             }
-            String symbol = transition[0];
-            String currentState = transition[1];
-            String nextState = transition[2];
+
+            String symbol = components[0];
+            String current = components[1];
+            String next = components[2];
 
             if (!fsm.getSymbols().contains(symbol)) {
-                System.out.println("Invalid symbol: " + symbol);
-                continue;
-            }
-            if (!fsm.getStates().contains(currentState) || !fsm.getStates().contains(nextState)) {
-                System.out.println("Invalid state(s): " + currentState + " or " + nextState);
+                System.out.println("Transition skipped. Undefined symbol: " + symbol);
                 continue;
             }
 
-            fsm.addTransition(new Transition(currentState, symbol, nextState));
-            System.out.println("Transition added: " + currentState + " -> " + nextState + " on " + symbol);
+            if (!fsm.getStates().contains(current) || !fsm.getStates().contains(next)) {
+                System.out.println("Transition skipped. Undefined state(s): " + current + " or " + next);
+                continue;
+            }
+
+            Transition t = new Transition(symbol, current, next);
+            fsm.addTransition(t);
+            System.out.println("Added transition: " + current + " --" + symbol + "--> " + next);
         }
     }
+
 
     public static void printFSM() {
         System.out.println("FSM:");
@@ -175,13 +193,19 @@ public class FSMDesigner {
     }
 
     public static void compileFSM(String filename) {
+        if (filename == null || filename.trim().isEmpty()) {
+            System.out.println("Error: Filename cannot be empty.");
+            return;
+        }
         fsm.compileFSM(filename);
     }
 
+
     public static void clearFSM() {
         fsm.clear();
-        System.out.println("FSM cleared.");
+        System.out.println("FSM has been successfully reset.");
     }
+
 
     public static void loadFSM(String filename) {
         fsm = FSM.loadFSM(filename);

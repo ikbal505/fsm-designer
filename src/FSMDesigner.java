@@ -151,12 +151,13 @@ public class FSMDesigner {
     }
 
     public static void handleTransitionsCommand(String command) {
+        // "TRANSITIONS" kelimesini ayıklama
         String cleanedCommand = command.replace("TRANSITIONS", "").trim();
         if (cleanedCommand.isEmpty()) {
             System.out.println("No transitions provided.");
             return;
         }
-
+        // Virgülle ayrılmış geçişler
         String[] transitionParts = cleanedCommand.split(",");
         for (String rawTransition : transitionParts) {
             String[] components = rawTransition.trim().split("\\s+");
@@ -169,7 +170,6 @@ public class FSMDesigner {
             String symbol = components[0];
             String current = components[1];
             String next = components[2];
-
             if (!fsm.getSymbols().contains(symbol)) {
                 System.out.println("Transition skipped. Undefined symbol: " + symbol);
                 continue;
@@ -180,12 +180,19 @@ public class FSMDesigner {
                 continue;
             }
 
+            fsm.getTransitions().removeIf(t ->
+                    t.getSymbol().equalsIgnoreCase(symbol) &&
+                            t.getCurrentState().equalsIgnoreCase(current)
+            );
+
+            // Yeni geçişi oluşturup sonra ekle
             Transition t = new Transition(symbol, current, next);
             fsm.addTransition(t);
-            System.out.println("Added transition: " + current + " --" + symbol + "--> " + next);
+
+            // bilgi
+            System.out.println("Added/Updated transition: " + current + " --" + symbol + "--> " + next);
         }
     }
-
 
     public static void printFSM() {
         System.out.println("FSM:");

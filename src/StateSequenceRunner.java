@@ -28,9 +28,13 @@ public class StateSequenceRunner {
         currentState = fsm.getInitialState();
         stateSequence.add(currentState);
 
+        int iteration=0; //to keep the iteration count
+
         // Divide and process each symbol in input
         for (int i = 0; i < input.length(); i++) {
             String symbol = input.substring(i, i + 1).toUpperCase();
+
+            iteration++;// increasing the iteration count
 
             // Check if the fsm contains symbol
             if (!fsm.containsSymbol(symbol)) {
@@ -44,6 +48,7 @@ public class StateSequenceRunner {
             if (nextState == null) {
                 accepted = false;
                 stateSequence.add(currentState);
+                if (input.length()==iteration) return stateSequence; //preventing infinite loop after not finding any transition
                 continue;
             }
 

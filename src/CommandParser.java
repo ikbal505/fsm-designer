@@ -18,7 +18,7 @@ public class CommandParser {
 
     public void start(String[] args) {
         printWelcome();
-
+        //if command line arguments provided process it
         if (args.length > 0) {
             try {
                 processFile(args[0]);
@@ -28,11 +28,11 @@ public class CommandParser {
             return;
         }
 
-        while (true) {
+        while (true) { //improved the loop
             try {
                 System.out.print("? ");
                 String input = readMultiLineCommand();
-                if (input == null) continue;
+                if (input == null || input.isEmpty()) continue;
 
                 String[] parts = parseCommand(input);
                 if (parts == null) continue;
@@ -43,16 +43,22 @@ public class CommandParser {
             }
         }
     }
+
     private String readMultiLineCommand() {
         StringBuilder command = new StringBuilder();
-        while (true) {
-            String line = scanner.nextLine();
-            logInput(line);
+        String line;
 
+        do {
+            line = scanner.nextLine();
+            logInput(line);
+            // Skip empty lines and full comment lines
+            if (line.trim().isEmpty() || line.trim().startsWith(";")) {
+                continue;
+            }
             command.append(line);
             if (line.contains(";")) break;
-            command.append("\n");
-        }
+            command.append(" "); // Use space instead of newline
+        } while (scanner.hasNextLine());
         return command.toString().trim();
     }
     private String[] parseCommand(String input) {
@@ -71,8 +77,8 @@ public class CommandParser {
             case "LOG": handleLog(args); break;
             case "SYMBOLS": handleSymbols(args); break;
             case "STATES": handleStates(args); break;
-            case "INITIAL": handleInitialState(args); break;
-            case "FINAL": handleFinalStates(args); break;
+            case "INITIAL-STATE": handleInitialState(args); break; //fixed wrong case name
+            case "FINAL-STATES": handleFinalStates(args); break;
             case "TRANSITIONS": handleTransitions(args); break;
             case "PRINT": handlePrint(args); break;
             case "COMPILE": handleCompile(args); break;
@@ -88,8 +94,7 @@ public class CommandParser {
     }
     private void handleExit() {
         logOutput("TERMINATED BY USER");
-        System.out.println("TERMINATED BY USER");
-        if (loggingEnabled) {
+        if (loggingEnabled && logWriter != null) {
             logWriter.close();
         }
         System.exit(0);
@@ -102,13 +107,19 @@ public class CommandParser {
                 logOutput("STOPPED LOGGING");
             } else {
                 logOutput("LOGGING was not enabled");
-            }return;}
-        if (loggingEnabled) {
+            }
+            return;
+        }
+        if (loggingEnabled && logWriter!=null) {
             logWriter.close();
         }
-        logWriter = new PrintWriter(new FileWriter(filename));
-        loggingEnabled = true;
-        logOutput("LOGGING ENABLED");
+        try { //improved logging by using try catch
+            logWriter = new PrintWriter(new FileWriter(filename));
+            loggingEnabled = true;
+            logOutput("Logging to " + filename);
+        } catch (IOException e) {
+            logError("Could not create log file: " + e.getMessage());
+        }
     }
     private void handleSymbols(String args) {
         if (args.isEmpty()) {
@@ -117,6 +128,10 @@ public class CommandParser {
         }
         for (String symbol : args.split("\\s+")) {
             try {
+                if (fsm.getSymbols().contains(symbol)) {
+                    logWarning("Warning: Symbol " + symbol + " already exists.");
+                    continue;
+                }
                 fsm.addSymbol(symbol);
             } catch (IllegalArgumentException e) {
                 logWarning(e.getMessage());
@@ -132,7 +147,7 @@ public class CommandParser {
                 if (fsm.isFinalState(state)) sb.append("(final)");
                 sb.append(", ");
             }
-            if (sb.length() > 7) sb.setLength(sb.length() - 2);
+            if (sb.length() > 8) sb.setLength(sb.length() - 2); //changed sb.length()>7 to 8
             logOutput(sb.toString());
             return;
         }
@@ -149,9 +164,23 @@ public class CommandParser {
             logOutput("INITIAL STATE: " + fsm.getInitialState());
             return;
         }
+        String[] parts = arg.split("\\s+");
+        String state = parts[0].toUpperCase();
+        if (parts.length > 1) {
+            logWarning("Cannot set initial state to more than one symbol");
+            return;
+        }
+        if (!state.matches("[a-zA-Z0-9]+")) {
+            logWarning("Invalid state name: " + state);
+            return;
+        }
 
         try {
-            fsm.setInitialState(arg);
+            if (!fsm.containsState(state)) {
+                fsm.addState(state);
+                logWarning(state + " was not previously declared as a state");
+            }
+            fsm.setInitialState(state);
             logOutput("Initial state set to: " + arg);
         } catch (IllegalArgumentException e) {
             logError(e.getMessage());
@@ -164,7 +193,19 @@ public class CommandParser {
         }
 
         for (String state : args.split("\\s+")) {
+            if (!state.matches("[a-zA-Z0-9]+")) { //uygun formatta mı diye bakıyoruz
+                logWarning("Invalid state name: " + state);
+                continue;
+            }
+            if (fsm.isFinalState(state)) { // daha önce zaten final state listesinde var mı diye bakıyoruz
+                logWarning(state + " was already declared as a final state");
+                continue;
+            }
             try {
+                if (!fsm.containsState(state)) { //eğer state olarak daha önce eklenmediyse finalState olarak eklemeden önce listeye ekliyoruz
+                    fsm.addState(state);
+                    logWarning(state + " was not previously declared as a state");
+                }
                 fsm.addFinalState(state);
             } catch (IllegalArgumentException e) {
                 logWarning(e.getMessage());
@@ -182,8 +223,40 @@ public class CommandParser {
             if (parts.length != 3) {
                 logError("Invalid transition: " + transition);
                 continue;
+
+            }
+            String symbol = parts[0].toUpperCase();
+            String currentState = parts[1].toUpperCase();
+            String nextState = parts[2].toUpperCase();
+
+            // Check if fsm contains the symbol
+            if (!fsm.containsSymbol(symbol)) {
+                logError("Invalid symbol: " + symbol);
+                continue;
+            }
+            // Check if fsm contains currentState
+            if (!fsm.containsState(currentState)) {
+                logError("Invalid current state: " + currentState);
+                continue;
+            }
+            //check if fsm contains nextState
+            if (!fsm.containsState(nextState)) {
+                logError("Invalid next state: " + nextState);
+                continue;
+            }
+            // Check if a transition with same symbol,currentState exist and if it does replace it with the new one
+            boolean overriding = false;
+            for (Transition t : fsm.getTransitions()) {
+                if (t.matches(symbol, currentState)) {
+                    fsm.getTransitions().remove(t);
+                    overriding = true;
+                    break;
+                }
             }
             try {
+                if (overriding) {
+                    logWarning("Overriding existing transition for <" + symbol + "," + currentState + ">");
+                }
                 fsm.addTransition(new Transition(parts[0], parts[1], parts[2]));
             } catch (IllegalArgumentException e) {
                 logError(e.getMessage());
@@ -213,26 +286,48 @@ public class CommandParser {
                 sb.append(";");
             }
             writer.println(sb);
+        } catch (IOException e) {
+            throw new RuntimeException("Problem occurred while writing FSM contents in to " + filename + " path");
         }
         logOutput("Saved to " + filename);
     }
 
-    private void handleCompile(String filename) throws IOException {
-        try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream(filename))) {
-            oos.writeObject(fsm);
-            logOutput("Compiled successfully");
+    private void handleCompile(String filename) {
+        if (filename == null || filename.isEmpty()) {
+            logError("No filename provided");
+            return;
+        }
+        try {
+            try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream(filename))) {
+                oos.writeObject(fsm);
+                logOutput("Compiled successfully to " + filename);
+            }
+        } catch (IOException e) {
+            logError("Error compiling FSM: " + e.getMessage());
         }
     }
 
     private void handleLoad(String filename) throws Exception {
+        //check if its empty
+        if (filename == null || filename.isEmpty()) {
+            logError("No filename provided");
+            return;
+        }
+        //check if its binary file
         if (filename.endsWith(".fs")) {
             try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream(filename))) {
                 FSM loaded = (FSM) ois.readObject();
                 this.fsm.copyFrom(loaded);
-                logOutput("Loaded binary FSM");
+                logOutput("Loaded FSM from binary file");
+            } catch (IOException e) {
+                logError("Error occurred while loading FSM: " + filename);
             }
         } else {
-            processFile(filename);
+            try {
+                processFile(filename);
+            } catch (Exception e) {
+                logError("Error occurred while processing file :" + filename);
+            }
         }
     }
 
@@ -254,11 +349,17 @@ public class CommandParser {
             logError("No input provided");
             return;
         }
+        // Create a StateSequenceRunner object
+        StateSequenceRunner runner = new StateSequenceRunner(fsm);
         try {
-            String result = fsm.execute(input);
-            logOutput(result);
+            // Run the input through the FSM
+            runner.stateSequenceRun(input);
+            // Get and log the result
+            logOutput(runner.getResult());
         } catch (IllegalStateException e) {
-            logError(e.getMessage());
+            logError("FSM Error: " + e.getMessage());
+        } catch (IllegalArgumentException e) {
+            logError("Input Error: " + e.getMessage());
         }
     }
     private void handleClear() {
@@ -269,26 +370,29 @@ public class CommandParser {
         if (loggingEnabled) {
             logWriter.println("> " + input);
             logWriter.flush();
-        }}
+        }
+    }
     private void logOutput(String output) {
         System.out.println(output);
         if (loggingEnabled) {
             logWriter.println(output);
             logWriter.flush();
-        }}
+        }
+    }
     private void logWarning(String message) {
         String warning = "WARNING: " + message;
         System.out.println(warning);
         if (loggingEnabled) {
             logWriter.println(warning);
             logWriter.flush();
-        }}
+        }
+    }
     private void logError(String message) {
         String error = "ERROR: " + message;
         System.out.println(error);
         if (loggingEnabled) {
             logWriter.println(error);
             logWriter.flush();
-        }}
-    public static void main(String[] args) {
-        new CommandParser("1.0").start(args);}}
+        }
+    }
+}

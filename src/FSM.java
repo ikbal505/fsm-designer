@@ -57,18 +57,18 @@ public class FSM implements Serializable {
     //methods
 
     //adds a new transition to Transitions list
-    public void addTransition(Transition transition) {
+    public void addTransition(Transition transition) { //will improve
         this.transitions.add(transition);
     }
     //adding a new symbol
-    public void addSymbol(String symbol) {
+    public void addSymbol(String symbol) { //will improve **
         if (symbol == null || symbol.length() != 1 || !symbol.matches("[a-zA-Z0-9]")) { //checking if the symbol is in correct format
             throw new IllegalArgumentException("Symbol must be a single alphanumeric character.");
         }
         symbols.add(symbol.toUpperCase());
     }
     //adding a new final state
-    public void addFinalState(String state) {
+    public void addFinalState(String state) { //will improve
         finalStates.add(state.toUpperCase());
     }
 
@@ -94,7 +94,6 @@ public class FSM implements Serializable {
         }
         return null; //returns null if no transition found
     }
-
     //clear the FSM
     public void clear() {
         symbols.clear();
@@ -110,35 +109,7 @@ public class FSM implements Serializable {
         this.initialState = other.initialState;
         this.finalStates = new HashSet<>(other.finalStates);
     }
-    public String execute(String input) {
-        if (initialState == null) {
-            throw new IllegalStateException("Initial state is not set.");
-        }
 
-        String currentState = initialState;
-        for (char ch : input.toCharArray()) {
-            String symbol = String.valueOf(ch).toUpperCase();
-            if (!symbols.contains(symbol)) {
-                return "Rejected: Symbol '" + symbol + "' not in alphabet.";
-            }
-
-            String nextState = getNextState(symbol, currentState);
-            if (nextState == null) {
-                return "Rejected: No transition from state '" + currentState + "' on symbol '" + symbol + "'";
-            }
-            currentState = nextState;
-        }
-
-        return isFinalState(currentState)
-                ? "Accepted: Reached final state '" + currentState + "'"
-                : "Rejected: Ended on non-final state '" + currentState + "'";
-    }
-    public void addState(String state) {
-        if (state == null || state.trim().isEmpty()) {
-            throw new IllegalArgumentException("State cannot be null or empty.");
-        }
-        states.add(state.toUpperCase());
-    }
     @Override
     public String toString() { //String method to print FSM details
         //not an efficient way to concatenate Strings, but we are not working on too much data so I didn't use String builder for code readability

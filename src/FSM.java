@@ -94,6 +94,7 @@ public class FSM implements Serializable {
         }
         return null; //returns null if no transition found
     }
+
     //clear the FSM
     public void clear() {
         symbols.clear();
@@ -110,6 +111,12 @@ public class FSM implements Serializable {
         this.finalStates = new HashSet<>(other.finalStates);
     }
 
+    public void addState(String state) {
+        if (state == null || state.trim().isEmpty()) {
+            throw new IllegalArgumentException("State cannot be null or empty.");
+        }
+        states.add(state.toUpperCase());
+    }
     @Override
     public String toString() { //String method to print FSM details
         //not an efficient way to concatenate Strings, but we are not working on too much data so I didn't use String builder for code readability

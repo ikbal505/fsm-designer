@@ -62,6 +62,9 @@ public class CommandParser {
         return command.toString().trim();
     }
     private String[] parseCommand(String input) {
+        if (input == null || input.trim().isEmpty()) {
+            return null;
+        }
         String[] parts = input.split(";", 2);
         String commandLine = parts[0].trim().replaceAll("\\s+", " ");
         if (commandLine.isEmpty()) return null;
@@ -281,22 +284,29 @@ public class CommandParser {
             return;
         }
         try (PrintWriter writer = new PrintWriter(filename)) {
-            writer.println("SYMBOLS " + String.join(" ", fsm.getSymbols()) + ";");
-            writer.println("STATES " + String.join(" ", fsm.getStates()) + ";");
-            writer.println("INITIAL-STATE " + fsm.getInitialState() + ";");
-            writer.println("FINAL-STATES " + String.join(" ", fsm.getFinalStates()) + ";");
-
-            StringBuilder sb = new StringBuilder("TRANSITIONS ");
-            for (Transition t : fsm.getTransitions()) {
-                sb.append(t.getSymbol()).append(" ")
-                        .append(t.getCurrentState()).append(" ")
-                        .append(t.getNextState()).append(", ");
+            // check if the symbol/state is empty
+            if (!fsm.getSymbols().isEmpty()) {
+                writer.println("SYMBOLS " + String.join(" ", fsm.getSymbols()) + ";");
             }
-            if (!fsm.getTransitions().isEmpty()) {
-                sb.setLength(sb.length() - 2);
-                sb.append(";");
+            if (!fsm.getStates().isEmpty()) {
+                writer.println("STATES " + String.join(" ", fsm.getStates()) + ";");
             }
-            writer.println(sb);
+            if  (fsm.getInitialState()!=null){
+                writer.println("INITIAL-STATE " + fsm.getInitialState() + ";");
+            }
+            if (!fsm.getFinalStates().isEmpty()){
+                writer.println("FINAL-STATES " + String.join(" ", fsm.getFinalStates()) + ";");
+            }
+           //updated version
+            if (!fsm.getTransitions().isEmpty()){
+                StringBuilder sb = new StringBuilder("TRANSITIONS ");
+                for (Transition t : fsm.getTransitions()) {
+                    sb.append(t.getSymbol()).append(" ").append(t.getCurrentState()).append(" ").append(t.getNextState()).append(", ");
+                    sb.setLength(sb.length() - 2);
+                    sb.append(";");
+                    writer.println(sb);
+                }
+            }
         } catch (IOException e) {
             throw new RuntimeException("Problem occurred while writing FSM contents in to " + filename + " path");
         }
@@ -342,26 +352,54 @@ public class CommandParser {
             } catch (IOException e) {
                 logError("Error occurred while loading FSM: " + filename);
             }
-        } else { // if it does not end with .fs try to read from txt file
+        } else { // if it does not end with .fs try to execute commands from file
             try {
                 processFile(filename);
                 logOutput("Loaded FSM from other file successfully");
             } catch (Exception e) {
                 logError("Error occurred while processing file :" + filename);
+                e.printStackTrace(); //geçici
             }
         }
     }
 
     private void processFile(String filename) throws Exception {
         try (Scanner fileScanner = new Scanner(new File(filename))) {
-            while (fileScanner.hasNextLine()) {
-                String line = fileScanner.nextLine().trim();
-                if (line.isEmpty() || line.startsWith(";")) continue;
+            StringBuilder commandBuilder = new StringBuilder();
+            int lineNumber = 0;
 
-                String[] parts = parseCommand(line);
-                if (parts != null) {
-                    executeCommand(parts[0], parts[1]);
+            while (fileScanner.hasNextLine()) {
+                lineNumber++;
+                String line = fileScanner.nextLine();
+
+                // Skip empty and comment lines
+                if (line.trim().isEmpty() || line.trim().startsWith(";")) {
+                    continue;
                 }
+
+                commandBuilder.append(line);
+
+                // If this line contains a semicolon, process the command
+                if (line.contains(";")) {
+                    String fullCommand = commandBuilder.toString();
+                    try {
+                        String[] parts = parseCommand(fullCommand);
+                        if (parts != null) {
+                            executeCommand(parts[0], parts[1]);
+                        }
+                    } catch (Exception e) {
+                        logError("Error on line " + lineNumber + ": " + e.getMessage());
+                    }
+                    //reset
+                    commandBuilder = new StringBuilder();
+                } else {
+                    // Add space for next line
+                    commandBuilder.append(" ");
+                }
+            }
+            // log warning if there is unfinished command
+            if (!commandBuilder.isEmpty()) {
+                logWarning("File ended with unfinished command (no semicolon)");
             }
         }
     }

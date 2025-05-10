@@ -189,6 +189,7 @@ public class CommandParser {
                 logWarning(state + " was not previously declared as a state");
             }
             fsm.setInitialState(state);
+            firstStateToInitial++;
         } catch (IllegalArgumentException e) {
             logError(e.getMessage());
         }

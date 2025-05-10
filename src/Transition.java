@@ -1,4 +1,5 @@
-public class Transition {
+import java.io.Serializable;
+public class Transition implements Serializable  {
     private String symbol;         // the input symbol (e.g., 0, 1)
     private String currentState;    // current state (e.g., Q0)
     private String nextState;       // next state (e.g., Q1)

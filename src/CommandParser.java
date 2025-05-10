@@ -67,7 +67,7 @@ public class CommandParser {
         if (commandLine.isEmpty()) return null;
 
         String[] tokens = commandLine.split(" ", 2);
-        String command = tokens[0].toUpperCase();
+        String command = tokens[0].toUpperCase(Locale.ENGLISH); //küçük i harfini I yerine İ ye dönüştürdüğünden dolayı Locale.ENGLISH eklendi
         String args = tokens.length > 1 ? tokens[1].trim() : "";
         return new String[]{command, args};
     }
@@ -129,7 +129,7 @@ public class CommandParser {
         for (String symbol : args.split("\\s+")) {
             try {
                 if (fsm.getSymbols().contains(symbol)) {
-                    logWarning("Warning: Symbol " + symbol + " already exists.");
+                    logWarning( symbol + " was already declared as a symbol.");
                     continue;
                 }
                 fsm.addSymbol(symbol);
@@ -138,13 +138,12 @@ public class CommandParser {
             }
         }
     }
+    int firstStateToInitial =0; // to make the first state in handleStates arguments initial state for only one time per run
     private void handleStates(String args) {
         if (args.isEmpty()) {
             StringBuilder sb = new StringBuilder("STATES: ");
             for (String state : fsm.getStates()) {
                 sb.append(state);
-                if (state.equals(fsm.getInitialState())) sb.append("(initial)");
-                if (fsm.isFinalState(state)) sb.append("(final)");
                 sb.append(", ");
             }
             if (sb.length() > 8) sb.setLength(sb.length() - 2); //changed sb.length()>7 to 8
@@ -152,8 +151,13 @@ public class CommandParser {
             return;
         }
         for (String state : args.split("\\s+")) {
+            state=state.trim();
             try {
                 fsm.addState(state);
+                if (firstStateToInitial ==0){
+                    fsm.setInitialState(state);
+                    firstStateToInitial++;
+                }
             } catch (IllegalArgumentException e) {
                 logWarning(e.getMessage());
             }
@@ -161,6 +165,10 @@ public class CommandParser {
     }
     private void handleInitialState(String arg) {
         if (arg.isEmpty()) {
+            if (fsm.getInitialState()==null) {
+                logWarning("An initial state has not been declared");
+                return;
+            }
             logOutput("INITIAL STATE: " + fsm.getInitialState());
             return;
         }
@@ -181,7 +189,6 @@ public class CommandParser {
                 logWarning(state + " was not previously declared as a state");
             }
             fsm.setInitialState(state);
-            logOutput("Initial state set to: " + arg);
         } catch (IllegalArgumentException e) {
             logError(e.getMessage());
         }
@@ -221,7 +228,7 @@ public class CommandParser {
         for (String transition : args.split(",")) {
             String[] parts = transition.trim().split("\\s+");
             if (parts.length != 3) {
-                logError("Invalid transition: " + transition);
+                logError("Invalid transition: " + transition.trim());
                 continue;
 
             }
@@ -264,16 +271,19 @@ public class CommandParser {
         }
     }
     private void handlePrint(String filename) throws IOException {
-        if (filename.isEmpty()) {
+        if (filename.isEmpty()) { //return fsm.toString method if no filename is given
             logOutput(fsm.toString());
             return;
         }
-
+        if (filename.trim().split(" ").length>1){ //check if filename contains spaces and longer than one word
+            logError("Invalid filename: Filename should not contain spaces: "+filename);
+            return;
+        }
         try (PrintWriter writer = new PrintWriter(filename)) {
             writer.println("SYMBOLS " + String.join(" ", fsm.getSymbols()) + ";");
             writer.println("STATES " + String.join(" ", fsm.getStates()) + ";");
-            writer.println("INITIAL " + fsm.getInitialState() + ";");
-            writer.println("FINAL " + String.join(" ", fsm.getFinalStates()) + ";");
+            writer.println("INITIAL-STATE " + fsm.getInitialState() + ";");
+            writer.println("FINAL-STATES " + String.join(" ", fsm.getFinalStates()) + ";");
 
             StringBuilder sb = new StringBuilder("TRANSITIONS ");
             for (Transition t : fsm.getTransitions()) {
@@ -297,6 +307,10 @@ public class CommandParser {
             logError("No filename provided");
             return;
         }
+        if (filename.trim().split(" ").length>1) {
+            logError("Filename should not contain spaces");
+            return;
+        }
         try {
             try (ObjectOutputStream oos = new ObjectOutputStream(new FileOutputStream(filename))) {
                 oos.writeObject(fsm);
@@ -313,18 +327,24 @@ public class CommandParser {
             logError("No filename provided");
             return;
         }
+        //check if filename contain whitespaces
+        if (filename.trim().split(" ").length>1) {
+            logError("Filename should not contain spaces");
+            return;
+        }
         //check if its binary file
         if (filename.endsWith(".fs")) {
             try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream(filename))) {
                 FSM loaded = (FSM) ois.readObject();
                 this.fsm.copyFrom(loaded);
-                logOutput("Loaded FSM from binary file");
+                logOutput("Loaded FSM from binary file successfully");
             } catch (IOException e) {
                 logError("Error occurred while loading FSM: " + filename);
             }
-        } else {
+        } else { // if it does not end with .fs try to read from txt file
             try {
                 processFile(filename);
+                logOutput("Loaded FSM from other file successfully");
             } catch (Exception e) {
                 logError("Error occurred while processing file :" + filename);
             }

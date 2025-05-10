@@ -1,8 +1,6 @@
 import java.io.Serializable;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
+
 public class FSM implements Serializable {
     //The Backbone class of this project
     //Will contain symbols,states,transitions and final states
@@ -63,7 +61,7 @@ public class FSM implements Serializable {
     //adding a new symbol
     public void addSymbol(String symbol) { //will improve **
         if (symbol == null || symbol.length() != 1 || !symbol.matches("[a-zA-Z0-9]")) { //checking if the symbol is in correct format
-            throw new IllegalArgumentException("Symbol must be a single alphanumeric character.");
+            throw new IllegalArgumentException("invalid symbols "+ symbol);
         }
         symbols.add(symbol.toUpperCase());
     }
@@ -84,11 +82,11 @@ public class FSM implements Serializable {
     }
 
     public String getNextState(String symbol,String currentState){
-        String lowercaseSymbol = symbol.toLowerCase();
-        String uppercaseCurrentState = currentState.toUpperCase();
+        String uppercaseSymbol = symbol.toUpperCase(Locale.ENGLISH);
+        String uppercaseCurrentState = currentState.toUpperCase(Locale.ENGLISH);
         // iterate over transitions to find a matching transition
         for (Transition transition : transitions) {
-            if (transition.getSymbol().equals(lowercaseSymbol) && transition.getCurrentState().equals(uppercaseCurrentState)) {
+            if (transition.getSymbol().equals(uppercaseSymbol) && transition.getCurrentState().equals(uppercaseCurrentState)) {
                 return transition.getNextState();  // return the next state if transition found
             }
         }
@@ -112,42 +110,28 @@ public class FSM implements Serializable {
     }
 
     public void addState(String state) {
-        if (state == null || state.trim().isEmpty()) {
+        if (state == null || state.trim().isEmpty() || !state.matches("[a-zA-Z0-9]+")) {
             throw new IllegalArgumentException("State cannot be null or empty.");
         }
         states.add(state.toUpperCase());
     }
     @Override
     public String toString() { //String method to print FSM details
-        //not an efficient way to concatenate Strings, but we are not working on too much data so I didn't use String builder for code readability
-        String symbolsf="";
-        for (String symbol:symbols){
-            symbolsf+=symbol+" ";
-        }
-        String statesf="";
-        for (String states:states){
-            statesf+=states+" ";
-        }
+        //improved toString method
+        String symbolsf = String.join(" ", symbols);
+        String statesf = String.join(" ", states);
         String transitionsf="";
         for (Transition transition:transitions){
-            transitionsf+=" {"+transition.toString()+"} ";
+            transitionsf+=transition.toString()+",";
         }
-        String finalstatesf="";
-        for (String finalstate:finalStates){
-            finalstatesf +=finalstate+" ";
+        if (!transitionsf.isEmpty()) { //remove the "," at the end of transitions if the list is not empty
+            transitionsf = transitionsf.substring(0, transitionsf.length() - 1);
         }
-        return "FSM{\n" +
-                "symbols=[" + symbolsf + "]\n"+
-                "states=[" + statesf + "]\n"+
-                "transitions=[" + transitionsf + "]\n"+
-                "initialState=" + initialState + "\n"+
-                "finalStates=" + finalstatesf + "\n"+
-                "}";
-    }
-    public void compileFSM(String fileName) {
-        FSMSerializer.compileFSM(this, fileName);
-    }
-    public static FSM loadFSM(String fileName) {
-        return FSMSerializer.loadFSM(fileName);
+        String finalstatesf = String.join(" ", finalStates);
+        return "SYMBOLS {" + symbolsf + "}\n"+
+                "STATES {" + statesf + "}\n"+
+                "INITIAL STATE " + initialState + "\n"+
+                "FINAL STATES {" + finalstatesf + "}\n"+
+                "TRANSITIONS " + transitionsf;
     }
 }

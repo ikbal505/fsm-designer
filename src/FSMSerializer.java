@@ -6,6 +6,7 @@ public class FSMSerializer {
             System.out.println("Error:Invalid filename");
             return;
         }
+
         try (FileOutputStream fileOut = new FileOutputStream(fileName);
             ObjectOutputStream out = new ObjectOutputStream(fileOut)){
             out.writeObject(fsm);

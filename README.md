@@ -1,7 +1,7 @@
 # FSM Designer 🔁
 
 An interactive command-line tool for designing, running, saving and loading **finite state machines (FSMs)**, written in plain Java.
-Built as my **SE 116** term project at Izmir University of Economics.
+Built as our **SE 116** team project at Izmir University of Economics.
 
 ## ✨ Features
 
